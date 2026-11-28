@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setFlagsFromString } from 'node:v8';
 
-setFlagsFromString('--no-incremental-marking');
+setFlagsFromString('--no-incremental-marking --liftoff-only --no-wasm-tier-up');
 const { run } = await import('./solve.js');
 const inputDirectory = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const outputDirectory = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';

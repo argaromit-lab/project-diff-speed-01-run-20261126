@@ -1,5 +1,6 @@
 // Exact greedy Myers search with deletion winning ties. Each invocation owns
 // its tokens and search history; no case can hand a cache to the next case.
+import { reverseFrontiers } from './kernel.js';
 
 function lines(text) {
   return text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
@@ -135,8 +136,10 @@ function middleRuns(a, b, start, endA, endB) {
 
   let initial = 0;
   while (initial < na && initial < nb && liveA[na - initial - 1] === liveB[nb - initial - 1]) initial++;
-  const reverse = [Int32Array.of(initial)];
-  let liveDistance = na === nb && initial === na ? 0 : -1;
+  const numeric = na + nb >= 256 ? reverseFrontiers(liveA, na, liveB, nb) : undefined;
+  if (na + nb >= 256 && !numeric) return plainMiddleRuns(a, b, start, endA, endB);
+  const reverse = numeric ? numeric.rows : [Int32Array.of(initial)];
+  let liveDistance = numeric ? numeric.distance : na === nb && initial === na ? 0 : -1;
   for (let d = 1; liveDistance < 0; d++) {
     // Large adversarial live-only problems use the unrestricted exact search.
     if (d > 2048) return plainMiddleRuns(a, b, start, endA, endB);
