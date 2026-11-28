@@ -44,5 +44,17 @@ const answers = cases.map(c => {
 const first = JSON.stringify(answers);
 const second = JSON.stringify(cases.map(c => run(c.input)));
 assert.equal(first, second, 'Practice output must be byte-identical on a second execution');
-console.log(JSON.stringify({ checked, practiceCases: cases.length, deterministic: true,
+let generatedCases = 0;
+if (process.argv.includes('--extended')) {
+  const { streamFor } = await import(pathToFileURL(join(kit, 'program/generator/rng.ts')));
+  const { generate } = await import(pathToFileURL(join(kit, 'program/generator/subject/diff-pairs.mjs')));
+  for (let batch = 0; batch < 3; batch++) {
+    const seed = createHash('sha256').update(`furthest-line-diff-independent-check-${batch}`).digest('hex');
+    for (let index = 0; index < 4; index++) {
+      verify(generate(streamFor(seed, 'case', index), index));
+      generatedCases++;
+    }
+  }
+}
+console.log(JSON.stringify({ checked, practiceCases: cases.length, generatedCases, deterministic: true,
   sha256: createHash('sha256').update(first).digest('hex') }, null, 2));
