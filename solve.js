@@ -5,7 +5,7 @@ function lines(text) {
   return text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
 }
 
-function middleRuns(a, b, start, endA, endB) {
+function plainMiddleRuns(a, b, start, endA, endB) {
   const n = endA - start;
   const m = endB - start;
   if (n === 0) return m === 0 ? [] : [[2, m]];
@@ -87,6 +87,141 @@ function middleRuns(a, b, start, endA, endB) {
     else { reversed.push([2, 1]); y--; }
   }
   if (initial) reversed.push([0, initial]);
+  reversed.reverse();
+  return reversed;
+}
+
+// A line absent from the other text is necessarily an edit. Projecting those
+// lines away gives an exact lower-dimensional distance problem, not an anchor
+// heuristic. Reverse frontiers answer whether a forward state can still be
+// on a globally shortest path. Only states that cannot win are discarded.
+function middleRuns(a, b, start, endA, endB) {
+  const n = endA - start;
+  const m = endB - start;
+  if (n + m < 256 || n === 0 || m === 0) return plainMiddleRuns(a, b, start, endA, endB);
+  const dictionary = new Map();
+  const aa = new Uint32Array(n);
+  const bb = new Uint32Array(m);
+  let nextId = 1;
+  for (let i = 0; i < n; i++) {
+    let id = dictionary.get(a[start + i]);
+    if (id === undefined) dictionary.set(a[start + i], id = nextId++);
+    aa[i] = id;
+  }
+  for (let i = 0; i < m; i++) {
+    let id = dictionary.get(b[start + i]);
+    if (id === undefined) dictionary.set(b[start + i], id = nextId++);
+    bb[i] = id;
+  }
+  const inA = new Uint8Array(nextId);
+  const inB = new Uint8Array(nextId);
+  for (const id of aa) inA[id] = 1;
+  for (const id of bb) inB[id] = 1;
+  const prefixA = new Uint32Array(n + 1);
+  const prefixB = new Uint32Array(m + 1);
+  const liveA = new Uint32Array(n);
+  const liveB = new Uint32Array(m);
+  let na = 0;
+  let nb = 0;
+  for (let i = 0; i < n; i++) {
+    if (inB[aa[i]]) liveA[na++] = aa[i];
+    prefixA[i + 1] = na;
+  }
+  for (let i = 0; i < m; i++) {
+    if (inA[bb[i]]) liveB[nb++] = bb[i];
+    prefixB[i + 1] = nb;
+  }
+  if (na === 0) return [[1, n], [2, m]];
+
+  let initial = 0;
+  while (initial < na && initial < nb && liveA[na - initial - 1] === liveB[nb - initial - 1]) initial++;
+  const reverse = [Int32Array.of(initial)];
+  let liveDistance = na === nb && initial === na ? 0 : -1;
+  for (let d = 1; liveDistance < 0; d++) {
+    // Large adversarial live-only problems use the unrestricted exact search.
+    if (d > 2048) return plainMiddleRuns(a, b, start, endA, endB);
+    const previous = reverse[d - 1];
+    const row = new Int32Array(d + 1);
+    let finished = false;
+    for (let j = 0, k = -d; j <= d; j++, k += 2) {
+      const left = j > 0 ? previous[j - 1] : -1;
+      const right = j < d ? previous[j] : -1;
+      const deletion = left >= 0 && left < na ? left + 1 : -1;
+      const insertion = right >= 0 && right - k - 1 < nb ? right : -1;
+      let x = deletion >= insertion ? deletion : insertion;
+      if (x < 0) { row[j] = -1; continue; }
+      let y = x - k;
+      while (x < na && y < nb && liveA[na - x - 1] === liveB[nb - y - 1]) { x++; y++; }
+      row[j] = x;
+      if (x === na && y === nb) finished = true;
+    }
+    reverse.push(row);
+    if (finished) liveDistance = d;
+  }
+
+  const maxDistance = n + m - na - nb + liveDistance;
+  let beginning = 0;
+  while (beginning < n && beginning < m && aa[beginning] === bb[beginning]) beginning++;
+  const history = [{ lo: 0, values: Int32Array.of(beginning) }];
+  let depth = 0;
+  forward: for (let d = 1; d <= maxDistance; d++) {
+    const previous = history[d - 1];
+    const oldRow = previous.values;
+    const lo = previous.lo - 1;
+    const row = new Int32Array(oldRow.length + 1);
+    row.fill(-1);
+    let first = row.length;
+    let last = -1;
+    for (let j = 0, k = lo; j < row.length; j++, k += 2) {
+      const left = j > 0 ? oldRow[j - 1] : -1;
+      const right = j < oldRow.length ? oldRow[j] : -1;
+      const deletion = left >= 0 && left < n ? left + 1 : -1;
+      const insertion = right >= 0 && right - k - 1 < m ? right : -1;
+      let x = deletion >= insertion ? deletion : insertion;
+      if (x < 0) continue;
+      let y = x - k;
+      while (x < n && y < m && aa[x] === bb[y]) { x++; y++; }
+      const ax = prefixA[x];
+      const by = prefixB[y];
+      const budget = liveDistance - d + x + y - ax - by;
+      const diagonal = na - ax - nb + by;
+      if (budget < 0 || diagonal < -budget || diagonal > budget) continue;
+      const suffixRow = reverse[budget];
+      if (suffixRow[(diagonal + budget) / 2] < na - ax) continue;
+      row[j] = x;
+      if (j < first) first = j;
+      last = j;
+      if (x === n && y === m) {
+        history.push({ lo, values: row });
+        depth = d;
+        break forward;
+      }
+    }
+    if (last < 0) throw new Error('Exact suffix certificate discarded all paths');
+    history.push({ lo: lo + first * 2, values: row.subarray(first, last + 1) });
+  }
+  if (!depth) throw new Error('Exact certified search did not reach its endpoint');
+  const reversed = [];
+  let x = n;
+  let y = m;
+  for (let d = depth; d > 0; d--) {
+    const k = x - y;
+    const previous = history[d - 1];
+    const li = (k - 1 - previous.lo) / 2;
+    const ri = li + 1;
+    const left = li >= 0 && li < previous.values.length ? previous.values[li] : -1;
+    const right = ri >= 0 && ri < previous.values.length ? previous.values[ri] : -1;
+    const deletion = left >= 0 && left < n ? left + 1 : -1;
+    const insertion = right >= 0 && right - k - 1 < m ? right : -1;
+    const remove = deletion >= insertion;
+    const beforeSnake = remove ? deletion : insertion;
+    if (x > beforeSnake) reversed.push([0, x - beforeSnake]);
+    x = beforeSnake;
+    y = x - k;
+    if (remove) { reversed.push([1, 1]); x--; }
+    else { reversed.push([2, 1]); y--; }
+  }
+  if (beginning) reversed.push([0, beginning]);
   reversed.reverse();
   return reversed;
 }

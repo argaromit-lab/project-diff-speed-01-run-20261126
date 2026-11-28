@@ -2,6 +2,7 @@
   "name": "furthest-line-diff",
   "private": true,
   "version": "1.0.0",
+  "type": "module",
   "license": "MIT",
   "scripts": {
     "start": "node main.ts",
