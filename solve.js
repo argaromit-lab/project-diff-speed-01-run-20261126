@@ -30,24 +30,38 @@ function middleRuns(a, b, start, endA, endB) {
 
   let initial = 0;
   while (initial < n && initial < m && aa[initial] === bb[initial]) initial++;
-  let previous = Int32Array.of(initial);
-  const history = [previous];
+  const offset = n + m + 1;
+  const frontier = new Int32Array(offset * 2 + 1);
+  frontier.fill(-1);
+  frontier[offset] = initial;
+  const history = [null];
+  const overflow = new Map();
   let depth = 0;
   search: for (let d = 1; d <= n + m; d++) {
-    const current = new Int32Array(d + 1);
+    const current = new Uint16Array(d + 1);
+    frontier[offset - d - 1] = -1;
+    frontier[offset + d + 1] = -1;
     for (let j = 0, k = -d; j <= d; j++, k += 2) {
-      const left = j > 0 ? previous[j - 1] : -1;
-      const right = j < d ? previous[j] : -1;
+      const index = offset + k;
+      const left = frontier[index - 1];
+      const right = frontier[index + 1];
       const deletion = left >= 0 && left < n ? left + 1 : -1;
       const insertion = right >= 0 && right - k - 1 < m ? right : -1;
       let x = deletion >= insertion ? deletion : insertion;
       if (x < 0) {
-        current[j] = -1;
+        frontier[index] = -1;
         continue;
       }
+      const beforeSnake = x;
       let y = x - k;
       while (x < n && y < m && aa[x] === bb[y]) { x++; y++; }
-      current[j] = x;
+      frontier[index] = x;
+      const code = (x - beforeSnake) * 2 + (deletion >= insertion ? 1 : 0);
+      if (code < 65535) current[j] = code;
+      else {
+        current[j] = 65535;
+        overflow.set(d * (d + 1) / 2 + j, code);
+      }
       if (x === n && y === m) {
         history.push(current);
         depth = d;
@@ -55,25 +69,20 @@ function middleRuns(a, b, start, endA, endB) {
       }
     }
     history.push(current);
-    previous = current;
   }
 
   const reversed = [];
   let x = n;
   let y = m;
   for (let d = depth; d > 0; d--) {
-    const k = x - y;
-    const j = (k + d) / 2;
-    const row = history[d - 1];
-    const left = j > 0 ? row[j - 1] : -1;
-    const right = j < d ? row[j] : -1;
-    const deletion = left >= 0 && left < n ? left + 1 : -1;
-    const insertion = right >= 0 && right - k - 1 < m ? right : -1;
-    const remove = deletion >= insertion;
-    const beforeSnake = remove ? deletion : insertion;
-    if (x > beforeSnake) reversed.push([0, x - beforeSnake]);
-    x = beforeSnake;
-    y = x - k;
+    const j = (x - y + d) / 2;
+    let code = history[d][j];
+    if (code === 65535) code = overflow.get(d * (d + 1) / 2 + j);
+    const snake = Math.floor(code / 2);
+    const remove = code % 2;
+    if (snake) reversed.push([0, snake]);
+    x -= snake;
+    y -= snake;
     if (remove) { reversed.push([1, 1]); x--; }
     else { reversed.push([2, 1]); y--; }
   }
