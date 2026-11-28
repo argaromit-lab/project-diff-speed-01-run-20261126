@@ -25,7 +25,7 @@ Competition: `diff-speed-01-run-20261126`.
 - [x] `LICENSE`: "A license file with an OSI-approved license (MIT or Apache-2.0, for example) at the submitted commit."
 - [x] `main.ts`
 - [x] Optional `.makefun/owner.json` included in first commit.
-- [ ] Optional recorded transcripts bundled before submission.
+- [x] Optional recorded transcripts bundled before submission; one original OpenCode session parsed and priced by the kit.
 
 The complete official requirements API response is saved outside the entry under `G:\kits\diff-speed-01-run-20261126-samples\requirements.json`.
 
@@ -47,3 +47,5 @@ The complete official requirements API response is saved outside the entry under
 - Initial official Docker-driver trial timed out; its repeat finished with 4/4 cases and L1 reproduction. The process-driver report notes the host harness Node version differs from the server's harness Node version. These reports are local evidence, not an accepted submission.
 - Local pinned-container CPU comparison: candidate 775,126 µs versus baseline 2,608,977 µs; 3.366× speedup. One-sided 95% paired t lower bound on improvement: 1,709,608 µs, above zero. See `BENCHMARK.md` for raw readings and limitations.
 - Detailed raw logs are ignored under `.makefun-kit/`; no practice answers, test inputs, or kit code are part of the entry.
+- Automated preflight in `-CheckOnly` mode passed: 15 passed, 0 failed, 5 skipped and 5 checks deferred to submission. Original recorded transcripts accounted for 95.9% of counted lines. No push or submission was performed.
+- The audited snapshot contained 12 regular files totaling 24,896 bytes, below the 1,048,576-byte cap; subsequent ledger-only updates remain well below the cap.
