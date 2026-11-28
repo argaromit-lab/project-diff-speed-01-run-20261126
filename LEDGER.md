@@ -1,0 +1,33 @@
+# Requirements and evidence
+
+Competition: `diff-speed-01-run-20261126`.
+
+## Requirements (verbatim rules excerpts)
+
+- [ ] "Write solve.js, a dependency-free ES module in your repository's root whose run(input) returns, for every case's input, exactly the answer makefun-diff 1.0.0 returns: make.fun's own patch of the case's input { old, new }, two texts, as one JSON string."
+- [ ] "Write main.ts, the program the harness runs, which reads every case from /input/cases.json, answers each with run, and writes /output/answers.json."
+- [ ] "Every entry is executed twice on the same set, and the two executions' outputs must match byte for byte."
+- [ ] "An entry's repository holds at most 1 MiB (1,048,576 bytes), all its files together, every one counted, to bound lookup tables; a larger one is refused before it is graded."
+- [ ] "A reward needs beating makefun-diff, the house baseline, at 95% confidence (one-sided, over the repeated timed runs of the final heat)."
+
+## Deliverables (required API fields, verbatim names)
+
+- [ ] `repo_url`: "The public repository to enter, https://github.com/<owner>/<repo>."
+- [ ] `commit_sha`: "The full 40-character sha of the commit to enter; it must be on a branch of the repository."
+- [ ] `entry_message`
+- [ ] `entry_signature`
+- [x] `LICENSE`: "A license file with an OSI-approved license (MIT or Apache-2.0, for example) at the submitted commit."
+- [x] `main.ts`
+- [x] Optional `.makefun/owner.json` included in first commit.
+- [ ] Optional recorded transcripts bundled before submission.
+
+The complete official requirements API response is saved outside the entry under `G:\kits\diff-speed-01-run-20261126-samples\requirements.json`.
+
+## Initial inspection
+
+- Active account verified as `@push-limits`; `can_submit=true`, no prior entries.
+- Existing Git repository has no commits and a public remote created after the bounty opened.
+- No prerequisites, strict recording requirement, required harness, or barred harness is listed.
+- Top three leaderboard rows were inspected and saved outside the repository. All three have private source, so there is no public source to scout or copy.
+- Entries close at 2026-11-29T06:07:00Z; final input is not known while entries are open.
+- Push and submission require the user's `lanjut submit` under workspace instructions.
