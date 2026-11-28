@@ -49,3 +49,16 @@ The complete official requirements API response is saved outside the entry under
 - Detailed raw logs are ignored under `.makefun-kit/`; no practice answers, test inputs, or kit code are part of the entry.
 - Automated preflight in `-CheckOnly` mode passed: 15 passed, 0 failed, 5 skipped and 5 checks deferred to submission. Original recorded transcripts accounted for 95.9% of counted lines. No push or submission was performed.
 - The audited snapshot contained 12 regular files totaling 24,896 bytes, below the 1,048,576-byte cap; subsequent ledger-only updates remain well below the cap.
+
+## Second upgrade checkpoint, 29 November 2026
+
+- Current quota/requirements and top three refreshed; requirements contain no strict recording mandate. Snapshots remain outside the entry under `G:/kits/diff-speed-01-run-20261126-samples/upgrade2-*.json`.
+- The task-start working tree's changes were preserved in the comparator: depth cap 4096, V8 flags and Buffer input decoding. Pre-existing untracked `tools/null-main.ts` was left untouched and is not part of this upgrade commit.
+- Exact ASCII byte interning checks every hash collision against full line bytes. Every case owns fresh memory. Original greedy ties and suffix certificates are preserved; packed history changes storage only. General UTF-16 fallback remains available.
+- Latest nine-pair local comparison: 246,069 us net candidate CPU versus 1,826,197 us house CPU (7.42x); 95% one-sided paired improvement lower bound 1,425,090 us.
+- Separate contemporaneous nine-pair comparison: 262,161 us net candidate CPU versus 330,559 us task-start CPU (20.7% reduction); 95% one-sided paired improvement lower bound 45,918 us.
+- Under-10-ms target remains unmet on the local host. The private top three's `<10 ms` server display is not a measurement of this candidate.
+- 26,145 extended oracle comparisons passed; the additional ASCII suite passed 19,162 cases through both dispatch modes; broader stress passed 6,016 checks and 3,969 forced certificate comparisons. Suites overlap.
+- Latest official Docker local grade finished with 4/4 correct, `passed=1`, and `l1.reproduced=true`. Practice output SHA-256 remains unchanged.
+- Raw evidence is retained under ignored `.makefun-kit/`; no practice answers, inputs or third-party code are shipped. Benchmark details and caveats are in `BENCHMARK.md`.
+- Upgrade is committed locally only. No push or submission is authorized by `lanjutkan upgrade`.

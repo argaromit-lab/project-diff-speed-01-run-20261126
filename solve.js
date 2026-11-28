@@ -1,6 +1,7 @@
 // Exact greedy Myers search with deletion winning ties. Each invocation owns
 // its tokens and search history; no case can hand a cache to the next case.
-import { reverseFrontiers } from './kernel.js';
+import { reverseFrontiers, certifiedRuns, asciiCase } from './kernel.js';
+import { Buffer, isAscii } from 'node:buffer';
 
 function lines(text) {
   return text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
@@ -134,6 +135,9 @@ function middleRuns(a, b, start, endA, endB) {
   }
   if (na === 0) return [[1, n], [2, m]];
 
+  const certified = certifiedRuns(aa, bb, liveA, na, liveB, nb, prefixA, prefixB);
+  if (certified) return certified;
+
   let initial = 0;
   while (initial < na && initial < nb && liveA[na - initial - 1] === liveB[nb - initial - 1]) initial++;
   const numeric = na + nb >= 256 ? reverseFrontiers(liveA, na, liveB, nb) : undefined;
@@ -237,6 +241,16 @@ export function run(input) {
   if (input === null || typeof input !== 'object' || typeof input.old !== 'string' || typeof input.new !== 'string') {
     throw new TypeError('Expected { old, new } containing two strings');
   }
+  if (input.old.length + input.new.length >= 4096) {
+    const oldBytes = Buffer.from(input.old);
+    const newBytes = Buffer.from(input.new);
+    if (isAscii(oldBytes) && isAscii(newBytes)) {
+      const numeric = asciiCase(oldBytes, newBytes);
+      if (numeric) return formatPatch(numeric.n, numeric.m, numeric.prefix, numeric.runs,
+        i => input.old.slice(numeric.oldOffsets[i], numeric.oldOffsets[i + 1]),
+        i => input.new.slice(numeric.newOffsets[i], numeric.newOffsets[i + 1]));
+    }
+  }
   const a = lines(input.old);
   const b = lines(input.new);
   const n = a.length;
@@ -248,6 +262,10 @@ export function run(input) {
   while (endA > prefix && endB > prefix && a[endA - 1] === b[endB - 1]) { endA--; endB--; }
 
   const runs = middleRuns(a, b, prefix, endA, endB);
+  return formatPatch(n, m, prefix, runs, i => a[i], i => b[i]);
+}
+
+function formatPatch(n, m, prefix, runs, oldLine, newLine) {
   const changes = [];
   let oldAt = prefix;
   let newAt = prefix;
@@ -288,12 +306,12 @@ export function run(input) {
     let position = oldStart;
     for (let i = firstIndex; i < limit; i++) {
       const c = changes[i];
-      while (position < c.oldAt) output.push(writeLine('=', a[position++]));
-      for (let j = 0; j < c.deleted; j++) output.push(writeLine('-', a[c.oldAt + j]));
-      for (let j = 0; j < c.inserted; j++) output.push(writeLine('+', b[c.newAt + j]));
+      while (position < c.oldAt) output.push(writeLine('=', oldLine(position++)));
+      for (let j = 0; j < c.deleted; j++) output.push(writeLine('-', oldLine(c.oldAt + j)));
+      for (let j = 0; j < c.inserted; j++) output.push(writeLine('+', newLine(c.newAt + j)));
       position = c.oldAt + c.deleted;
     }
-    while (position < oldEnd) output.push(writeLine('=', a[position++]));
+    while (position < oldEnd) output.push(writeLine('=', oldLine(position++)));
   }
   return output.join('');
 }
