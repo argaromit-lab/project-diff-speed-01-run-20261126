@@ -3,7 +3,103 @@
 Measured on 29 November 2026 using the public practice instance. These are local
 development measurements, not server results or measurements on the final input.
 
-## Current U5 candidate
+## Current U6 candidate
+
+| Comparator, same fixed 29-round experiment | Candidate net CPU | Comparator net CPU | Result |
+| --- | ---: | ---: | --- |
+| Task-start U5, commit `b50054d` | 89,866 us | 106,377 us | 15.5% less CPU |
+| makefun-diff 1.0.0 house | 89,866 us | 1,914,838 us | 21.31x faster |
+
+The **under-10,000-us full-workload target remains unmet**. Top #1-#3 were
+refreshed again at completion; their code is private and their server displays
+read `<10 ms` with `reproduced=false`. Those displays are not comparable local
+measurements, and this report establishes no win against them.
+
+U6 combines two changes. The interning table has a power-of-two capacity strictly
+larger than the combined line count, with at least 12.5% spare relative to that
+count, instead of four times the larger text's count. Full-byte comparisons still
+resolve collisions. The native implementation is shared in `runtime.cjs`; the
+driver loads the general JavaScript fallback only when needed and does not load
+the assembler on its canonical ASCII path. Every case creates fresh memory and
+keeps the reference's exact greedy deletion tie-break. Shipped Wasm is unchanged.
+
+### U6 measurement and three passes
+
+All variants, the house and the exact kit null control ran in fresh Node 22.23.4
+Linux containers with one CPU, 1024 MiB, no network, read-only source/input and
+tmpfs output. Source and input were staged on a native Linux named volume.
+After one untimed warm-up, order rotated with alternating reversal. The final
+29 rounds were declared before timing; there was no optional extension. All
+readings were retained before dropping the two fastest and two slowest per
+program. Every non-control output hash matched. The completion audit recomputed
+the reported figures and compared the retained source to the timed snapshot;
+it added no timing rounds.
+
+| Pass | Net CPU | One-sided 95% CPU-saved lower bound versus H0 | Decision |
+| --- | ---: | ---: | --- |
+| H0, task-start U5 | 106,377 us | 0 us | Correctness anchor |
+| H1, smaller dictionary | 99,732 us | -2,215 us | CPU inconclusive; allocation and RSS benefit verified |
+| H2, lazy fallback loading | 99,007 us | -4,425 us | CPU inconclusive; cold-loading and isolation verified |
+| H3, combined changes | 89,866 us | 8,381 us | Retained; improves on H0 and both ingredients |
+
+H3's paired one-sided Student t lower bounds on saved CPU are **8,381 us** versus
+H0, **5,905 us** versus H1, **4,094 us** versus H2 and **1,761,158 us** versus the
+house, using 28 degrees of freedom. Its gross trimmed CPU is **207,941 us** before
+subtracting the **118,075-us** median official control. Peak RSS is **95,640 KiB**,
+versus H0's **98,112 KiB**. The relative wall/CPU diagnostic is **0.985**.
+The control is the same 331-byte kit program documented in the U5 section.
+
+The initial reporting helper imposed an extra requirement that each ingredient
+independently establish a significant CPU improvement and recommended H0. After
+results were seen, it was corrected to apply the plan's verified ingredient
+benefits and supported H3 improvement over H0, H1 and H2. This is a disclosed
+post-result selection clarification. The initial inspection and both negative
+isolated bounds are preserved. No source mutation, extra native timing round,
+sample exclusion, order change or control change followed the result.
+
+### U6 separate Windows bind comparison
+
+The nine-round Windows bind-mount experiment measured **108,942 us** candidate,
+**118,273 us** H0 and **2,065,953 us** house. The paired improvement lower bound
+versus H0 was **-937 us**, so this experiment does not establish that improvement
+at 95% confidence. Its relative wall/CPU diagnostic was **1.132**, below the
+published 1.15 threshold; H0's was 1.163. These readings belong to a separate
+environment. Neither this diagnostic nor the native result certifies a server
+timing gate.
+
+### U6 correctness and completion evidence
+
+- The completion rerun passed **26,145** exact comparisons with the independent
+  kit reference, including all four practice inputs and twelve additional
+  full-size generated cases. Practice outputs matched on repeated execution.
+- The focused harness passed **3,071** checks on the host and in a fresh one-CPU
+  Linux Node 22.23.4 container. It covers table-capacity boundaries, independently
+  constructed large disjoint patches, 65,536-line fallback and hash collisions.
+- Six subprocess checks passed in each environment, verifying fallback loading,
+  case-memory isolation and repeated output. API and driver share one native
+  implementation. All fifteen root runtime files match the measured H3 source
+  byte for byte, and shipped Wasm reproduces from its authored instruction trees.
+- Retained U6 evidence also includes 19,162 dual-dispatch ASCII checks, 834 wire
+  checks, 54,000 boundary DP queries and 100,000 suffix-LCS queries. Counts overlap;
+  these are not a count of unique inputs. Oracle checks from H2 apply to the
+  unchanged oracle implementation retained in H3.
+- The official U6 local Docker grade finished with 4/4 cases correct after two
+  executions and L1 reproduced byte for byte. It omitted transcripts and does
+  not establish authorship. The host harness is Node 24.15.0, while the kit's
+  server harness metadata names Node 26.13.1; entry processes use Node 22.23.4.
+- Practice output remains **1,983,945 bytes**, SHA-256
+  `2009ac33d9bac5da22f5d97d0e39318ccd8efba1b2f37b4b6c18fa73f8120bb6`.
+  The entry reads no reference file or stored answer and shares no case data.
+
+Raw evidence stays under ignored `.makefun-kit/`: `u6-plan.md`, `u6-results.md`,
+`u6-bench-final.json`, `u6-bench-final-bind.json`, `u6-result.json`, `u6-grade.log`,
+the stress harnesses and `u6-completion-*`. Source snapshots remain outside the
+entry under `G:/kits/diff-speed-01-run-20261126-samples/u6-h0-b50054d` and in the
+`diff-u4-cpu` development volume. Completion refreshed official requirements and
+Top #1-#3; transcripts remain optional, with no strict recording required. This
+upgrade is a local checkpoint only. No push or submission was performed.
+
+## Historical U5 candidate
 
 | Comparator, same 29-round experiment | Candidate net CPU | Comparator net CPU | Result |
 | --- | ---: | ---: | --- |

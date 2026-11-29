@@ -190,23 +190,7 @@ function makeFunctions(api) {
 }
 
 function prepare(memory,instance,a,n,b,m,base,table,buckets) {
-  const words=Math.ceil(m/32),summaryWords=Math.ceil(words/32);
-  const config=base;
-  const bits=config+96;
-  const summary=bits+words*4;
-  const tree=summary+summaryWords*4;
-  const next=tree+(words+1)*4;
-  const rows=next+m*4;
-  const masks=rows+(n+1)*4;
-  const events=masks+64*words*4;
-  const ensure=bytes=>{if(bytes>memory.buffer.byteLength)memory.grow(Math.ceil((bytes-memory.buffer.byteLength)/65536));};
-  ensure(events+65536);
-  new Uint32Array(memory.buffer,config,16).set([bits,summary,tree,next,rows,events,0,n,m,words,table-8,buckets,masks,16*(n+m)+1024,0,n]);
-  const length=instance.exports.oracleBuild(a,b,n,m,config,0);
-  if(length<0)return undefined;
-  const eventCount=new Uint32Array(memory.buffer,config+24,1)[0];
-  return {config,distance:n+m-2*length,tracePointer:Math.ceil((events+eventCount*8+32)/4)*4,
-    length,eventCount,query:(ar,br)=>instance.exports.oracleQuery(ar,br,config,0,0,0)};
+  return require('./runtime.cjs').prepareOracle(memory,instance,a,n,b,m,base,table,buckets);
 }
 
 module.exports={makeFunctions,prepare};

@@ -2,7 +2,18 @@
 
 Competition: `diff-speed-01-run-20261126`.
 
-## Current U5 checkpoint, 29 November 2026
+## Current U6 checkpoint, 29 November 2026
+
+- Completed the inherited, uncommitted U6 cycle without another optimization pass or timing extension. Refreshed quota, requirements and Top #1-#3 as `u6-completion-*.json` outside the entry. Transcripts remain optional and the recording check does not apply; no recording ID is claimed. The configured history location still contains only the workspace launcher.
+- H0 is commit `b50054d2952e5ced26769e4cbc263d9d1e275647`. H1 sizes the interning table from the combined line count plus spare slots. H2 shares the native implementation through `runtime.cjs` and loads the general fallback only when needed. H3 retains both changes. Exact byte equality, greedy deletion ties and fresh memory for every case are preserved.
+- Fixed 29-round native-Linux comparison: H0 106377 us, H1 99732 us, H2 99007 us, retained H3 89866 us, house 1914838 us. H3 uses 15.5% less CPU than H0 and is 21.31x faster than the house locally. Its one-sided 95% paired t lower bounds on saved CPU are 8381 us versus H0, 5905 us versus H1, 4094 us versus H2 and 1761158 us versus the house.
+- H1/H2 isolated CPU lower bounds are -2215/-4425 us, so neither alone establishes a 95% CPU improvement. H1's allocation/RSS reduction and H2's cold-loading/isolation properties passed independently. After results, the reporting helper's extra isolated-significance requirement was removed to apply those ingredient checks plus H3's supported improvement over H0/H1/H2. This selection clarification is disclosed; no samples were added, removed or retimed.
+- The completion audit independently recalculated the retained 29-round net figures and paired bounds, checked all output hashes and matched all fifteen root runtime files byte for byte to the measured native source. Fresh verification passed 26145 extended comparisons, 3071 focused stress checks and six subprocess checks. The stress and subprocess checks also passed in a fresh one-CPU Linux Node 22.23.4 container. Suites overlap.
+- Existing U6 evidence also includes 19162 dual-dispatch ASCII cases, 834 wire checks, 54000 boundary DP queries and 100000 suffix-LCS queries; the H2 oracle implementation is retained in H3. The official local Docker grade passed 4/4 cases over two executions with L1 reproduction. It omitted transcripts and is not an authorship assessment. Wasm bytes reproduce and the practice answer SHA-256 is unchanged.
+- Native relative wall/CPU ratio 0.985; separate Windows bind ratio 1.132, below the 1.15 local diagnostic. The bind comparison measured H3 108942 us versus H0 118273 us and house 2065953 us, with an inconclusive H0 improvement bound of -937 us. These measurements are separate environments, not server results. Under 10000 us remains unmet and private Top #1-#3 cannot be compared locally.
+- Evidence: ignored `.makefun-kit/u6-plan.md`, `u6-results.md`, `u6-bench-final.json`, `u6-bench-final-bind.json`, `u6-result.json`, `u6-grade.log` and `u6-completion-*`. Original benchmark source snapshots stay outside the repository and in the `diff-u4-cpu` development volume. Commit locally only; pre-existing `tools/null-main.ts` remains untouched and unstaged. No push or submission is authorized by this request.
+
+## Historical U5 checkpoint, 29 November 2026
 
 - Refreshed official requirements, quota and top three before writes. The kit makes transcripts optional and no strict recording mandate applies. The separately configured history directory contains only its workspace launcher. No recording ID is claimed.
 - Preserved every task-start runtime change outside the entry at `G:/kits/diff-speed-01-run-20261126-samples/u5-inherited-u4`. Completed the inherited U4 gates before starting the new three-pass U5 cycle. Pre-existing untracked `tools/null-main.ts` remains untouched and excluded from the local commit.

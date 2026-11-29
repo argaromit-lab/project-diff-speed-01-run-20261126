@@ -90,19 +90,6 @@ function makeFunctions(api){
 }
 
 function prepare(memory,instance,info){
-  const {nAll,mAll,prefix,n,m,depth,traceMeta,textA,textB,offsetsA,offsetsB,aLength,bLength,runs}=info;
-  const cap=depth>=0?depth+1:Math.max(1,runs.length);
-  const config=memory.buffer.byteLength;
-  const runPointer=config+80;
-  const changes=runPointer+(cap*2+2)*8;
-  const groups=changes+cap*16;
-  const output=groups+cap*8;
-  const capacity=aLength+bLength+(nAll+mAll)*64+4096;
-  memory.grow(Math.ceil((output+capacity-memory.buffer.byteLength)/65536));
-  new Uint32Array(memory.buffer,config,18).set([nAll,mAll,prefix,n,m,depth,traceMeta,textA,textB,offsetsA,offsetsB,runPointer,changes,groups,output,capacity,0,depth>=0?0:runs.length]);
-  if(depth<0){const data=new Uint32Array(memory.buffer,runPointer,runs.length*2);for(let i=0;i<runs.length;i++)data.set(runs[runs.length-i-1],i*2);}
-  const length=instance.exports.emitPatch(config,0,0,0,0,0);
-  if(length>capacity)throw new Error('Patch output capacity exceeded');
-  return Buffer.from(memory.buffer,output,length);
+  return require('./runtime.cjs').prepareOutput(memory,instance,info);
 }
 module.exports={makeFunctions,prepare};

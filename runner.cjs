@@ -3,7 +3,7 @@ const { join } = require('node:path');
 const { setFlagsFromString } = require('node:v8');
 
 setFlagsFromString('--no-incremental-marking --no-liftoff --no-wasm-tier-up --no-opt --no-maglev');
-const { run,runEncoded } = require('./engine.cjs');
+const { runEncoded } = require('./runtime.cjs');
 const wire = require('./wire.cjs');
 const inputDirectory = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const outputDirectory = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
@@ -17,6 +17,7 @@ if(fast){
 }
 if(serialized===undefined){
   const cases=JSON.parse(bytes.toString('utf8'));
+  const { run } = require('./engine.cjs');
   serialized=JSON.stringify(cases.map(item=>run(item.input)));
 }
 writeFileSync(join(outputDirectory,'answers.json'),serialized);
