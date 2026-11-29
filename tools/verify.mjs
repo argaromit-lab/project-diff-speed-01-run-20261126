@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { run } from '../solve.js';
+
+const require = createRequire(import.meta.url);
+const kernel = require('../kernel.cjs');
+assert.deepEqual(Buffer.from(kernel.buildBytecode()), Buffer.from(require('../bytecode.cjs')),
+  'Shipped Wasm must reproduce exactly from the authored instruction trees');
 
 const kit = resolve(process.argv[2] ?? 'G:/kits/diff-speed-01-run-20261126-kit');
 const { diffPatch } = await import(pathToFileURL(join(kit, 'baselines/makefun-diff/vendor/makefun-diff/index.js')));

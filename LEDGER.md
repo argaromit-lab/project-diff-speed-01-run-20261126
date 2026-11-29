@@ -62,3 +62,16 @@ The complete official requirements API response is saved outside the entry under
 - Latest official Docker local grade finished with 4/4 correct, `passed=1`, and `l1.reproduced=true`. Practice output SHA-256 remains unchanged.
 - Raw evidence is retained under ignored `.makefun-kit/`; no practice answers, inputs or third-party code are shipped. Benchmark details and caveats are in `BENCHMARK.md`.
 - Upgrade is committed locally only. No push or submission is authorized by `lanjutkan upgrade`.
+
+## Resumed U3 checkpoint, 29 November 2026
+
+- Current requirements, quota and top three were refreshed before source edits. No strict recording mandate applies. Original U3 source and U2 commit 382041a were preserved outside the entry under G:/kits/diff-speed-01-run-20261126-samples/resume-*.
+- The inherited U3 changes were completed and validated: CommonJS hot driver with an ES-module solve.js adapter, SIMD interning, reversible exact suffix-LCS queries, packed greedy trace, canonical ASCII wire input and native output formatting. Every case retains fresh data memory.
+- An escaped-key marker-spoof test exposed a validation defect in the initial U3 snapshot. The retained parser falls back for escaped keys and explicit marker properties. A separate require()-based main.ts experiment failed its performance goal and was discarded.
+- Final nine-round local CPU: candidate 167329 us, validated U2 221711 us, house 2262231 us. This is 24.5% less CPU than U2 and a 13.52x house speedup. The one-sided 95% paired improvement lower bounds are 34816 us and 1964807 us, respectively.
+- Starting uncommitted U3 measured 143432 us in the same experiment; the retained candidate uses 16.7% more CPU. That snapshot failed the new validation gate. No speedup over the task-start working tree is claimed, and the timing experiment does not isolate the parser fix's own contribution.
+- The empty-TypeScript control differs from earlier ESM controls, so older net CPU readings are not directly comparable. The sub-10-ms end-to-end target is still unmet; the private top three remain non-comparable server evidence.
+- Current validation: 26145 extended reference comparisons, 19162 dual-dispatch ASCII cases, 100000 independent suffix-LCS queries, and 834 adversarial wire checks with six repeated entrypoint runs. Counts overlap. Shipped Wasm bytes reproduce from the authored JS instruction trees.
+- Official local Docker grade finished after two executions: passed=1, cases_passed=4, and L1 reproduced byte for byte. Output SHA-256 is unchanged. The grade omitted transcripts and is not an authorship assessment; original build sessions remain available for the submission workflow.
+- The existing submitted entry was observed at server stage scored. The retained U3 candidate has not been pushed or submitted. Pre-existing untracked tools/null-main.ts remains untouched and excluded from this checkpoint.
+- Evidence: .makefun-kit/resume-plan.md, resume-benchmark-final.json, resume-adversarial.json, resume-final-verify.log, resume-ascii.log, resume-oracle.log and resume-grade.log. BENCHMARK.md records the comparable figures, raw CPU readings and limitations.

@@ -1,55 +1,88 @@
 # Local verification report
 
-Measured on 29 November 2026 using public practice input. These are local development measurements, not a server result or a measurement on the unknown final input.
+Measured on 29 November 2026 using the public practice instance. These are local
+development measurements, not server results or measurements on the final input.
 
-## Result and target
+## Retained candidate
 
-| Nine paired rounds | Candidate net CPU | Comparator net CPU | Result |
+| Comparator, same nine-round experiment | Candidate net CPU | Comparator net CPU | Result |
 | --- | ---: | ---: | --- |
-| House baseline comparison | 246,069 us | 1,826,197 us | 7.42x faster |
-| Task-start working tree comparison | 262,161 us | 330,559 us | 20.7% less CPU |
+| makefun-diff 1.0.0 house | 167,329 us | 2,262,231 us | 13.52x faster |
+| Validated U2, commit `382041a` | 167,329 us | 221,711 us | 24.5% less CPU |
+| Uncommitted U3 at continuation start | 167,329 us | 143,432 us | Candidate uses 16.7% more CPU |
 
-The candidate's requested end-to-end target of less than 10,000 us **has not been reached**. Do not present a kernel-only time, rounded server clock bucket, or control-subtracted startup alone as meeting that target.
+The requested end-to-end target of less than 10,000 us **has not been reached**.
+The starting U3 snapshot failed a new validation test: an escaped duplicate JSON
+key could replace a required string with a forged internal marker object, and
+the fast parser accepted it. The retained candidate sends escaped keys and
+explicit marker properties through ordinary JSON parsing and input validation.
+The measured regression against that snapshot is disclosed above; these timings
+do not isolate the CPU contribution of that small parser change.
 
-The two rows are separate alternating-order experiments, so their candidate readings differ. The task-start comparator is commit `0469b5e` with the two pre-existing local changes preserved: reverse depth cap 4096 and the main entrypoint's flags/Buffer decoding. Its snapshot is retained outside the entry under `G:/kits/diff-speed-01-run-20261126-samples/u2-h0-0469b5e/`.
+The house and U2 comparisons have positive one-sided 95% paired Student t lower
+bounds on CPU saved: **1,964,807 us** and **34,816 us**, respectively, with eight
+degrees of freedom. No improvement over the initial U3 snapshot is claimed.
 
-Both comparisons used fresh Node 22.23.4 Docker containers, one CPU, 1024 MiB, no network, read-only source and input, and temporary output. Each had one warm-up followed by nine timed rounds. A null-control median was subtracted, then the two smallest and two largest times were trimmed. Input reading, JSON decoding, case computation, patch formatting, JSON encoding, output writing and process CPU are included before that control subtraction. Output verification hashing occurs after the captured reading.
+## Measurement method
 
-## Confidence and raw house comparison
+Each execution used a fresh Node 22.23.4 Linux Docker container: one CPU,
+1024 MiB, no network, read-only source and input, and tmpfs output. One warm-up
+preceded nine timed rounds. All five programs rotated their order each round,
+with alternating reversal. Every non-control output hash was verified.
 
-The house comparison's null control median was 69,404 us. The candidate's gross trimmed mean was 315,473 us; the house's was 1,895,601 us. The one-sided 95% paired Student t lower bound on CPU saved was **1,425,090 us**, above zero (nine pairs, eight degrees of freedom). Peak candidate resident memory was 123,396 KiB.
+The empty TypeScript control's median CPU was **129,684 us**. The retained
+candidate's gross trimmed mean was **297,013 us**; its net trimmed mean was
+167,329 us. The two fastest and two slowest readings were removed. Peak resident
+memory was **108,808 KiB**. Input reading, JSON processing, every case, formatting,
+output writing, startup, and V8's thread CPU are included before control
+subtraction. Verification hashing happens after the CPU reading.
 
-| Round | Candidate gross us | House gross us | Control us |
-| --- | ---: | ---: | ---: |
-| 1 | 311769 | 1690151 | 69262 |
-| 2 | 312632 | 1542680 | 63960 |
-| 3 | 283820 | 1582206 | 65011 |
-| 4 | 315854 | 1804023 | 71354 |
-| 5 | 327512 | 2120962 | 84230 |
-| 6 | 337980 | 2281848 | 73332 |
-| 7 | 340632 | 2059358 | 67491 |
-| 8 | 299112 | 1991456 | 69404 |
-| 9 | 309600 | 1933017 | 81487 |
+The control is now an empty `.ts` file in a package with no declared module type,
+matching the kit entrypoint format. Earlier reports used an empty ESM `-e`
+program, so their net numbers are not directly comparable to this experiment.
 
-The task-start comparison's control median was 71,176 us. Its one-sided 95% lower bound on CPU saved was **45,918 us**, also above zero. Raw paired samples are in ignored `.makefun-kit/compare-U2-h0.json`.
+| Round | Candidate gross us | U2 gross us | Starting U3 gross us | House gross us | Control us |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 322451 | 322822 | 263445 | 2280266 | 122739 |
+| 2 | 289951 | 404285 | 270913 | 2428124 | 129684 |
+| 3 | 313818 | 350728 | 261781 | 2836843 | 134889 |
+| 4 | 331162 | 376816 | 307329 | 2405762 | 135150 |
+| 5 | 294043 | 371022 | 292908 | 2366053 | 129822 |
+| 6 | 287854 | 363423 | 267956 | 2556001 | 132257 |
+| 7 | 271011 | 330337 | 306745 | 2334258 | 129475 |
+| 8 | 299399 | 341467 | 270357 | 2425377 | 127610 |
+| 9 | 264998 | 305852 | 250957 | 1963065 | 120519 |
 
-## Correctness
+## Correctness and experiments
 
-- `tools/verify.mjs --extended`: 26,145 exact comparisons, including 16,129 exhaustive short binary-line pairs, 10,000 deterministic randomized Unicode/line-ending inputs, four practice cases and twelve full-size cases from independent seeds. Repeated practice bytes matched.
-- `.makefun-kit/stress-ascii.mjs`: 19,162 cases checked against the independent reference through both forced ASCII and normal dispatch, including 24 deliberately colliding lines, trace-memory growth, bare/CRLF endings, non-ASCII fallback and the 65,534-line limit.
-- `.makefun-kit/stress.mjs`: 6,016 checks, including twelve further independently generated full-size cases, plus 3,969 forced certificate comparisons.
-- Official `grade-local --driver docker --worktree`: finished, 4/4 cases correct, `passed=1`, `l1.reproduced=true`.
-- All measured candidate, comparator and house output hashes matched `2009ac33d9bac5da22f5d97d0e39318ccd8efba1b2f37b4b6c18fa73f8120bb6` (1,983,945 practice output bytes).
+- `tools/verify.mjs --extended`: 26,145 exact comparisons, including 16,129
+  exhaustive binary-line pairs, 10,000 deterministic randomized Unicode and
+  line-ending inputs, four practice cases, and twelve independently generated
+  full-size cases. Repeated practice bytes matched. Verification also reproduces
+  every shipped Wasm byte from the authored JavaScript instruction trees.
+- ASCII stress: 19,162 cases checked through forced ASCII and ordinary dispatch,
+  including 24 deliberate hash collisions and the 65,534-line limit.
+- Independent dynamic programming: 100,000 out-of-order suffix-LCS queries exact.
+- Additional wire harness: 834 checks, including escaped/duplicate keys, malformed
+  JSON, invalid string fields, Unicode and lone surrogates, terminal markers,
+  large line counts and more than 64 frequent symbols. Six repeated entrypoint
+  runs matched; a forged-marker input was rejected.
+- Official `grade-local --driver docker --worktree`: finished after two
+  executions, 4/4 cases correct, `passed=1`, and L1 reproduced byte for byte.
+- Every practice output was 1,983,945 bytes with SHA-256
+  `2009ac33d9bac5da22f5d97d0e39318ccd8efba1b2f37b4b6c18fa73f8120bb6`.
 
-Test counts overlap between suites; they are not counts of unique inputs. The ASCII suite's two dispatch paths are separate exact comparisons for each of its inputs.
+Suite counts overlap and are not counts of unique inputs. The ASCII suite checks
+two dispatch paths for each case. The local kit grade omitted transcripts and
+therefore does not establish an authorship percentage or server build cost.
 
-## Experiments
-
-The initial three-run observation was 425,480 us gross CPU. Moving the unrestricted forward recurrence into a triangular u16 Wasm trace regressed to 634,135 us; moving certified forward work without addressing preprocessing and trace allocation also regressed in its initial sample. Neither raw candidate was promoted.
-
-The retained candidate combines exact ASCII byte interning, collision verification, native live-line projection, a bounded reverse search, packed active-row history and a minimal TypeScript bootstrap. Packed history avoids faulting pages for unreachable triangular trace entries. Reverse depth allocation grows from a small initial cap instead of eagerly allocating the maximum. The final nine-pair task-start comparison establishes the retained candidate's improvement under contemporaneous conditions.
-
-An illustrative early I/O probe read the 8,534,733-byte input in 55,069 us, reached 69,501 us after parsing, and 87,849 us including a comparable write. These readings illustrate costs on that host at that time; they are not a universal lower bound and do not prove that every possible implementation needs that time.
+The retained U3 architecture combines a CommonJS hot driver, SIMD exact ASCII
+interning, a reversible LCS suffix oracle, bounded reverse-frontier fallback,
+packed greedy forward history, canonical ASCII JSON input and native formatting.
+Its combined improvement over U2 is measured above; the experiment does not
+establish an independent speedup for every component. A trial replacing the
+minimal ESM main.ts bootstrap with require() failed to improve the comparison
+and was discarded. The parser validation fix was retained as a correctness gate.
 
 ## Reproduce and limits
 
@@ -58,8 +91,21 @@ node tools/verify.mjs <kit-directory> --extended
 node tools/benchmark.mjs <kit-directory> 9
 ```
 
-Before the benchmark, run `main.ts` once with `MAKEFUN_INPUT_DIR` pointing to the kit's `practice/input` and `MAKEFUN_OUTPUT_DIR` pointing to `.makefun-kit`. The benchmark uses that output's hash only to verify measured executions. No input or expected answer is imported by the entrypoint.
+Before benchmarking, run main.ts once with MAKEFUN_INPUT_DIR set to the kit's
+practice/input and MAKEFUN_OUTPUT_DIR set to the existing .makefun-kit directory.
+The benchmark uses that output's hash for verification only. The entrypoint
+never reads a reference or saved answer. The public benchmark compares the
+candidate and house; the extended local experiment additionally used the two
+saved source snapshots outside the repository.
 
-Development reports and harnesses are ignored under `.makefun-kit/`: `benchmark.json`, `compare-U2-h0.json`, `verify-U2-extended.json`, `stress-ascii-U2.json`, `stress-U2-H3-packed.json` and `grade-U2.log`. The local harness version differs from the kit's server harness version (Node 24.15.0 versus 26.13.1); the timed programs themselves run in Node 22.23.4.
+Raw reports, harnesses and source digests stay under ignored .makefun-kit/:
+resume-benchmark-final.json, resume-benchmark.json (discarded-bootstrap trial),
+resume-adversarial.json, resume-final-verify.log, resume-ascii.log,
+resume-oracle.log and resume-grade.log. Earlier U2 reports remain there too.
 
-The refreshed top three leaderboard entries have private source, display `< 10 ms` at a 10,000-us clock tick and report `reproduced=false`. Their coarse server readings are not directly comparable to this host's measurements. Nothing here establishes that this entry beats them. No push or submission was performed in this upgrade.
+The host harness runs Node 24.15.0, whereas the kit names server harness
+Node 26.13.1. Timed entry processes use Node 22.23.4. The refreshed top three
+entries have private source, show <10 ms at a 10,000-us server clock tick, and
+report reproduced=false. These readings are not comparable local measurements;
+nothing here establishes that this candidate beats them. No push or submission
+was performed during this continuation.

@@ -1,1 +1,1 @@
-import './runner.js';
+import './runner.cjs';

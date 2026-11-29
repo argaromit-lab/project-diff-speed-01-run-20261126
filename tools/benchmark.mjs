@@ -18,7 +18,7 @@ function trial(kind) {
     '--mount', `type=bind,source=${repository},target=/probe,readonly`,
     '--mount', `type=bind,source=${join(kit, 'practice/input')},target=/input,readonly`,
     '--tmpfs', '/output:rw,mode=1777', 'node:22.23.4', 'node', '--import', '/probe/tools/measure.mjs'];
-  if (kind === 'control') args.push('--input-type=module', '-e', '');
+  if (kind === 'control') args.push('/probe/tools/noop.ts');
   else args.push('/bot/main.ts');
   const child = spawnSync('docker', args, { encoding: 'utf8', timeout: 30000 });
   if (child.error || child.status !== 0) throw new Error(`${kind}: ${child.error ?? child.stderr}`);
