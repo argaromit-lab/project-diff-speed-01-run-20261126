@@ -3,7 +3,126 @@
 Measured on 29 November 2026 using the public practice instance. These are local
 development measurements, not server results or measurements on the final input.
 
-## Retained candidate
+## Current U5 candidate
+
+| Comparator, same 29-round experiment | Candidate net CPU | Comparator net CPU | Result |
+| --- | ---: | ---: | --- |
+| Task-start uncommitted U4 | 103,780 us | 116,157 us | 10.7% less CPU |
+| Earlier validated commit `1ed8bf6` | 103,780 us | 142,331 us | 27.1% less CPU |
+| makefun-diff 1.0.0 house | 103,780 us | 1,956,398 us | 18.85x faster |
+
+The **under-10,000-us full-workload target is still unmet**. This result does not
+establish a win against the private top three. Their coarse server `<10 ms`
+displays are not local measurements of either source snapshot.
+
+U5 retains an interior four-byte hash sample for lines at least twelve bytes
+long. This changes bucket selection only: complete bytes still decide equality.
+The inherited U4 changes are also retained: SIMD validation/indexing in case-local
+memory, no whole-input Latin1 copy, line-count-sized dictionaries, classification
+of only live B symbols, and a CommonJS bootstrap. Every case owns fresh memory.
+
+## Corrected control and measurement
+
+Inspection of the official kit's `codeHeatControl` and `PACK_NULL_ENTRY.node22`
+showed that the earlier empty-TypeScript control was different from the actual
+kit control. U5 extracts the exact 331-byte null program before timing and stages
+it outside the entry repository. Its SHA-256 is
+`a0b87b0fb657f9c1c6b4f3db6a65fa179439ad8ff6903642374177baf3c7b175`.
+The public benchmark fails closed if the kit's control contract cannot be found.
+Historical net timings below must not be mixed with this corrected series.
+
+Each measured run used a fresh Node 22.23.4 Linux container, one CPU, 1024 MiB,
+no network, read-only code/input and tmpfs output. Source and input were staged
+on a native Linux named volume. One untimed warm-up preceded each measurement
+block; program order rotated with alternating reversal. Every output hash was
+verified. Input reading, all four cases, compilation, formatting, output writing,
+startup and V8 thread CPU are included before null-control subtraction. Hashing
+for verification occurs after the CPU reading.
+
+The initial nine-round comparison left H1's paired lower bound at -3,339 us.
+Exactly twenty further rounds were declared before that extension was run;
+all nine initial and twenty further readings were pooled, with only the two
+highest and two lowest removed at each end of the complete 29-run series. The
+three-round development screens were not pooled into this comparison. No
+further extension was run. This is an exploratory local analysis selected after
+an inconclusive screen, not an independent confirmatory trial or the server heat.
+
+The one-sided 95% paired Student t lower bounds on CPU saved are **7,482 us**
+versus task-start U4, **31,491 us** versus `1ed8bf6`, and **1,787,339 us** versus
+the house (28 degrees of freedom). The control median is **116,310 us**; the
+candidate's gross trimmed mean is **220,090 us** and peak RSS **97,944 KiB**.
+The native local wall/CPU ratio relative to the house is **0.990**, below the
+published 1.15 diagnostic threshold; this does not certify a server timing gate.
+
+## Three U5 passes
+
+| Pass | Nine-round net CPU | Decision |
+| --- | ---: | --- |
+| H0, task-start U4 | 111,847 us | Exact baseline retained for comparison |
+| H1, interior hash sample | 99,641 us | Inconclusive initial bound; retained after the fixed 29-run extension |
+| H2, eight-word rank blocks | 122,076 us | Correct but slower; reverted |
+| H3, H1 plus H2 | 99,815 us | No supported benefit over H1 and a failed ingredient; rejected |
+
+These nine-round numbers and the pooled 29-round numbers have different control
+medians and must be read within their own tables. H2 and H3 are not shipped.
+The earlier proposed short reverse probe was rejected before implementation:
+profiled live edit distances were 1,661–1,878, rather than a small constant.
+
+## U5 correctness and artifacts
+
+- The retained source passed 26,145 independent reference comparisons, including
+  the four practice inputs and twelve additional full-size generated cases.
+- Final retained-source reruns passed 19,162 dual-dispatch ASCII cases and
+  100,000 independent suffix-LCS queries. Suite counts overlap.
+- It passed 834 JSON/wire checks, including six repeated process runs, malformed
+  or duplicate keys, forged markers, Unicode and unusual line endings.
+- The rank harness was checked against H0 before mutation and passed 54,000
+  out-of-order independent DP queries across 27 sizes through 65,534. The retained
+  oracle is byte-identical to the task-start oracle; the rank-block trial was
+  removed.
+- Twelve additional native/API comparisons force up to 1,024 unequal lines into
+  the same endpoint-and-interior hash value. Full-byte equality remains exact.
+- The practice output is still 1,983,945 bytes with SHA-256
+  `2009ac33d9bac5da22f5d97d0e39318ccd8efba1b2f37b4b6c18fa73f8120bb6`.
+- Shipped Wasm reproduces from the authored instruction trees. No reference
+  implementation, input, answer file or cross-case cache is shipped.
+- All fourteen retained root runtime files match the measured native H1 source
+  byte for byte. The final official local Docker grade passed 4/4 cases after
+  two executions and reproduced its L1 result byte for byte. It omitted the
+  transcript bundle and does not establish an authorship percentage.
+
+The ignored `.makefun-kit/` directory retains `u5-cycle.md`,
+`u5-playoff-plan.md`, `u5-bench-final.json`, `u5-bench-playoff.json`,
+`u5-bench-pooled.json`, `u5-result.json`, the stress-harness sources and their
+logs. The task-start source is preserved outside the repository at
+`G:/kits/diff-speed-01-run-20261126-samples/u5-inherited-u4`; candidate snapshots
+remain in the `diff-u4-cpu` development volume. These are local artifacts, not
+part of the submitted entry.
+
+Reproduce the shipped reference tests with
+`node tools/verify.mjs <kit-directory> --extended`. The public
+`node tools/benchmark.mjs <kit-directory> 9` checks the candidate and house using
+the corrected official control and Windows bind mounts on this host. That is a
+separate environment from the native-volume experiment above; its readings must
+not be substituted into the native comparison. It also reports a local wall/CPU
+guard diagnostic. Earlier Windows bind experiments exceeded that diagnostic
+threshold even when the native-volume experiment did not.
+
+The final public benchmark command also completed all nine rounds and verified
+every hash: **102,790 us** candidate versus **1,876,719 us** house, **18.26x**.
+Its control median was 126,721 us and house CPU-saved lower bound 1,683,888 us.
+Its relative wall/CPU diagnostic was **1.192**, above **1.15**; the benchmark
+therefore records `withinLimit=false`. This is a real local limitation, not a
+timing-gate pass. Raw data and the diagnostic are in
+`.makefun-kit/u5-public-benchmark.json`. No server eligibility follows from the
+native local result or from the separate correctness grade.
+
+The kit's local harness uses Node 24.15.0 while its server metadata names Node
+26.13.1; timed entry processes use pinned Node 22.23.4. Correctness measurements
+are not a server score or an authorship assessment. No push or submission is
+performed by this upgrade.
+
+## Historical U3 candidate (empty-TypeScript control)
 
 | Comparator, same nine-round experiment | Candidate net CPU | Comparator net CPU | Result |
 | --- | ---: | ---: | --- |
@@ -23,7 +142,7 @@ The house and U2 comparisons have positive one-sided 95% paired Student t lower
 bounds on CPU saved: **1,964,807 us** and **34,816 us**, respectively, with eight
 degrees of freedom. No improvement over the initial U3 snapshot is claimed.
 
-## Measurement method
+## Historical U3 measurement method
 
 Each execution used a fresh Node 22.23.4 Linux Docker container: one CPU,
 1024 MiB, no network, read-only source and input, and tmpfs output. One warm-up
@@ -53,7 +172,7 @@ program, so their net numbers are not directly comparable to this experiment.
 | 8 | 299399 | 341467 | 270357 | 2425377 | 127610 |
 | 9 | 264998 | 305852 | 250957 | 1963065 | 120519 |
 
-## Correctness and experiments
+## Historical U3 correctness and experiments
 
 - `tools/verify.mjs --extended`: 26,145 exact comparisons, including 16,129
   exhaustive binary-line pairs, 10,000 deterministic randomized Unicode and
@@ -84,7 +203,7 @@ establish an independent speedup for every component. A trial replacing the
 minimal ESM main.ts bootstrap with require() failed to improve the comparison
 and was discarded. The parser validation fix was retained as a correctness gate.
 
-## Reproduce and limits
+## Historical U3 reproduction and limits
 
 ```sh
 node tools/verify.mjs <kit-directory> --extended

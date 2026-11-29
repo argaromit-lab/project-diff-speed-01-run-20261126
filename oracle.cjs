@@ -120,10 +120,13 @@ function makeFunctions(api) {
     [add(cfg(4,40),c(8)),c(0),mul(cfg(4,44),c(8)),0xfc,0x0b,0],
     loop(lt(g(6),g(3)),[
       s(7,load(ptr(g(1),g(6)))),s(8,add(cfg(4,40),mul(g(7),c(8)))),
+      when(eq(load(add(g(8),c(4))),c(0)),[store(ptr(cfg(4,12),g(23)),g(7)),inc(23)]),
       store(add(g(8),c(4)),add(load(add(g(8),c(4))),c(1))),inc(6),
-    ]),s(6,c(1)),
-    loop(le(g(6),cfg(4,44)),[
-      s(8,add(cfg(4,40),mul(g(6),c(8)))),s(9,load(add(g(8),c(4)))),
+    ]),s(6,c(0)),
+    // Only IDs actually present in B need classification. The temporary list
+    // lives in the same per-position array that the next phase overwrites.
+    loop(lt(g(6),g(23)),[
+      s(7,load(ptr(cfg(4,12),g(6)))),s(8,add(cfg(4,40),mul(g(7),c(8)))),s(9,load(add(g(8),c(4)))),
       when(ge(g(9),c(8)),[
         when(ge(g(17),c(64)),ret(c(-1))),
         store(add(g(8),c(4)),add(cfg(4,48),mul(mul(g(17),cfg(4,36)),c(4)))),inc(17),
@@ -183,7 +186,7 @@ function makeFunctions(api) {
       s(12,add(g(12),count(and(load(ptr(cfg(2,0),g(11))),shr(c(-1),sub(c(32),g(13))))))),
     ]),ret(g(12)),
   ];
-  return [body(9,move),body(8,next),body(8,previous),body(17,build),body(9,query)];
+  return [body(9,move),body(8,next),body(8,previous),body(18,build),body(9,query)];
 }
 
 function prepare(memory,instance,a,n,b,m,base,table,buckets) {

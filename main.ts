@@ -1,1 +1,1 @@
-import './runner.cjs';
+require('./runner.cjs');

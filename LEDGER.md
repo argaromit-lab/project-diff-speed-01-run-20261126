@@ -2,6 +2,18 @@
 
 Competition: `diff-speed-01-run-20261126`.
 
+## Current U5 checkpoint, 29 November 2026
+
+- Refreshed official requirements, quota and top three before writes. The kit makes transcripts optional and no strict recording mandate applies. The separately configured history directory contains only its workspace launcher. No recording ID is claimed.
+- Preserved every task-start runtime change outside the entry at `G:/kits/diff-speed-01-run-20261126-samples/u5-inherited-u4`. Completed the inherited U4 gates before starting the new three-pass U5 cycle. Pre-existing untracked `tools/null-main.ts` remains untouched and excluded from the local commit.
+- H1 adds an interior hash sample while preserving full-byte equality. H2's exact eight-word rank representation passed correctness but regressed and was reverted. H3 supplied no supported benefit over H1 and was rejected. A small reverse-probe idea was rejected before implementation because profiled live distances were 1661–1878.
+- Corrected `tools/benchmark.mjs`: the old empty-TypeScript control differs from the actual kit `codeHeatControl`. The benchmark now extracts the exact 331-byte official control outside the entry and fails closed if that contract is absent. Historical net readings are a separate series.
+- Final native-Linux experiment: H1 103780 us, task-start U4 116157 us, commit `1ed8bf6` 142331 us, house 1956398 us. H1 uses 10.7% less CPU than the task-start source and is 18.85x faster than the house locally. Initial nine readings plus one fixed twenty-round extension were pooled; all 29 readings were retained before trimming two at each end. This exploratory continuation is not an independent confirmatory trial or the server heat.
+- One-sided paired t lower bounds on saved CPU are 7482 us versus task-start U4, 31491 us versus the earlier commit and 1787339 us versus the house (28 degrees of freedom). Control median 116310 us, candidate gross trimmed mean 220090 us, peak RSS 97944 KiB.
+- The retained source passed 26145 extended reference comparisons, 19162 dual-dispatch ASCII cases, 834 wire checks with six repeated processes, 54000 boundary DP queries, 100000 independent suffix-LCS queries and twelve extra checks forcing up to 1024 unequal lines into one complete sampled hash. Counts overlap. The shipped Wasm reproduces. All fourteen root runtime files match the timed native H1 source byte for byte. Final official local Docker grade passed 4/4 cases in two executions with L1 byte-for-byte reproduction; no transcript/authorship assessment is claimed.
+- The under-10000-us full-workload target remains unmet. Private top-three server displays are not comparable local evidence. Native wall/CPU relative ratio is 0.990; the separate Windows bind experiment is 1.192, above the 1.15 diagnostic guard despite its correct outputs and lower CPU than the house. No server timing-gate pass is claimed.
+- Evidence stays under ignored `.makefun-kit/`: `u5-cycle.md`, `u5-playoff-plan.md`, `u5-bench-final.json`, `u5-bench-playoff.json`, `u5-bench-pooled.json`, `u5-result.json`, `u5-public-benchmark.json`, `u5-source-match.log`, `u5-retained-*.log` and `u5-final-grade.log`. The validated candidate is retained for a local commit only; no push or submission is authorized by this request.
+
 ## Requirements (verbatim competition description)
 
 - [x] Node 22 runs node /bot/main.ts: JavaScript or TypeScript source only, nothing installed before the program runs

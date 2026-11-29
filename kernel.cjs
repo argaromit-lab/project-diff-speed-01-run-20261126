@@ -178,75 +178,13 @@ const certifiedInstructions = [
   ret(constant(-1)),
 ];
 
-// ASCII line interning uses exact byte comparisons on every hash collision.
-// Four-byte scanning reduces hashing work; SWAR only skips words with no LF.
-// Parameters: bytes, length, token IDs, line offsets, hash table, table mask.
+// Scalar memory helpers are shared by projection and the suffix oracle. The
+// current line index and token interning functions live in their own source
+// modules and always check complete bytes after choosing a hash bucket.
 const xor = (a, b) => binary(0x73, a, b);
 const or = (a, b) => binary(0x72, a, b);
 const load8 = address => [address, 0x2d, 0, 0];
 const store8 = (address, value) => [address, value, 0x3a, 0, 0];
-const scanByte = [
-  set(10, load8(add(get(0), get(6)))),
-  set(8, mul(xor(get(8), get(10)), constant(16777619))),
-  increment(6),
-  when(get(20),[
-    when(and(eq(get(10),constant(92)),eq(load8(add(get(0),get(6))),constant(110))),[
-      set(8,mul(xor(get(8),constant(110)),constant(16777619))),increment(6),set(17,constant(1)),
-    ]),
-  ],when(eq(get(10), constant(10)), set(17, constant(1)))),
-];
-const scanWord = when(binary(0x4c, add(get(6), constant(4)), get(1)), [
-  set(10, load(add(get(0), get(6)))),
-  set(11, xor(get(10), choose(constant(0x5c5c5c5c),constant(0x0a0a0a0a),get(20)))),
-  when(eq(and(sub(get(11), constant(0x01010101)), xor(get(11), constant(-1)), constant(0x80808080)), constant(0)), [
-    set(8, mul(xor(get(8), get(10)), constant(16777619))), increment(6, 4),
-  ], scanByte),
-], scanByte);
-const tokenInstructions = [
-  set(20,binary(0x76,get(5),constant(31))),set(5,and(get(5),constant(0x7fffffff))),
-  set(23,[choose(constant(92),constant(10),get(20)),simd(0x0f)]),set(24,vsplat(constant(16777619))),
-  loop(lt(get(6), get(1)), [
-    when(ge(get(9), constant(65534)), ret(constant(-1))),
-    set(7, get(6)), set(8, constant(0x811c9dc5)), set(17, constant(0)),set(19,constant(0)),
-    set(21,vconst([0x811c9dc5,0x9e3779b9,0x85ebca6b,0xc2b2ae35])),
-    loop(and(lt(get(6), get(1)), eq(get(17), constant(0))), [
-      when(binary(0x4c,add(get(6),constant(16)),get(1)),[
-        set(22,vload(add(get(0),get(6)))),
-        when([vop(0x23,get(22),get(23)),simd(0x53),0x45],[
-          set(21,vop(0xb5,vop(0x51,get(21),get(22)),get(24))),increment(6,16),set(19,constant(1)),
-        ],scanWord),
-      ],scanWord),
-    ]),
-    when(get(19),set(8,xor(xor(xor(xor(get(8),vextract(get(21),0)),vextract(get(21),1)),vextract(get(21),2)),vextract(get(21),3)))),
-    set(8, xor(get(8), binary(0x76, get(8), constant(16)))),
-    set(8, mul(get(8), constant(0x7feb352d))),
-    set(8, xor(get(8), binary(0x76, get(8), constant(15)))),
-    set(12, and(get(8), get(5))), set(13, sub(get(6), get(7))), set(15, constant(0)),
-    loop(eq(get(15), constant(0)), [
-      set(18, add(get(4), mul(get(12), constant(8)))),
-      set(19, load(add(get(18), constant(4)))),
-      when(eq(get(19), constant(0)), [
-        store(get(18), add(get(0), get(7))), store(add(get(18), constant(4)), get(13)), set(15, constant(1)),
-      ], [
-        when(eq(get(19), get(13)), [
-          set(14, load(get(18))), set(16, constant(0)), set(15, constant(1)),
-          loop(and(binary(0x4c,add(get(16),constant(16)),get(13)),get(15)),[
-            set(15,[vop(0x37,vload(add(get(14),get(16))),vload(add(add(get(0),get(7)),get(16)))),simd(0xa3)]),increment(16,16),
-          ]),
-          loop(and(binary(0x4c,add(get(16),constant(4)),get(13)),get(15)),[
-            set(15,eq(load(add(get(14),get(16))),load(add(add(get(0),get(7)),get(16))))),increment(16,4),
-          ]),
-          loop(and(lt(get(16), get(13)), get(15)), [
-            set(15, eq(load8(add(get(14), get(16))), load8(add(add(get(0), get(7)), get(16))))), increment(16),
-          ]),
-        ]),
-      ]),
-      when(eq(get(15), constant(0)), set(12, and(add(get(12), constant(1)), get(5)))),
-    ]),
-    store(at(2, get(9)), add(get(12), constant(1))), increment(9), store(at(3, get(9)), get(6)),
-  ]),
-  ret(get(9)),
-];
 
 // Project only lines that can be kept in the opposite trimmed text.
 // Parameters: IDs A/B, lengths A/B, pointers block, unused.
@@ -285,19 +223,19 @@ const name = text => [unsigned(text.length), [...text].map(c => c.charCodeAt(0))
 const section = (id, data) => { const flat = data.flat(Infinity); return [id, ...unsigned(flat.length), ...flat]; };
 const body = [vector([[unsigned(12), 0x7f], [unsigned(11), 0x7b]]), instructions, 0x0b].flat(Infinity);
 const certifiedBody = [vector([[unsigned(25), 0x7f]]), certifiedInstructions, 0x0b].flat(Infinity);
-const tokenBody = [vector([[unsigned(15), 0x7f],[unsigned(4),0x7b]]), tokenInstructions, 0x0b].flat(Infinity);
+const tokenBody = require('./token.cjs').makeBody();
 const projectBody = [vector([[unsigned(5), 0x7f]]), projectInstructions, 0x0b].flat(Infinity);
 const oracle = require('./oracle.cjs');
 const oracleBodies = oracle.makeFunctions({unsigned,constant,get,set,add,sub,mul,eq,lt,ge,and,or,xor,load,store,when,loop,ret,increment,simd,vload,vop});
 const emitter = require('./emit.cjs');
 const emitBodies = emitter.makeFunctions({unsigned,constant,get,set,add,sub,mul,eq,lt,ge,and,choose,load,store,when,loop,ret,increment});
-const allBodies = [body,certifiedBody,tokenBody,projectBody,...oracleBodies,...emitBodies];
+const allBodies = [body,certifiedBody,tokenBody,projectBody,...oracleBodies,...emitBodies,require('./line-index.cjs').makeBody()];
 const moduleBytes = new Uint8Array([
   0, 97, 115, 109, 1, 0, 0, 0,
   ...section(1, vector([[0x60, vector([0x7f, 0x7f, 0x7f, 0x7f, 0x7f, 0x7f]), vector([0x7f])]])),
   ...section(2, vector([[name('env'), name('memory'), 2, 0, unsigned(1)]])),
   ...section(3, vector(allBodies.map(() => unsigned(0)))),
-  ...section(7, vector([[name('reverse'), 0, unsigned(0)], [name('certified'), 0, unsigned(1)], [name('tokenize'), 0, unsigned(2)], [name('project'), 0, unsigned(3)], [name('oracleBuild'),0,unsigned(7)], [name('oracleQuery'),0,unsigned(8)], [name('emitPatch'),0,unsigned(11)]])),
+  ...section(7, vector([[name('reverse'), 0, unsigned(0)], [name('certified'), 0, unsigned(1)], [name('tokenize'), 0, unsigned(2)], [name('project'), 0, unsigned(3)], [name('oracleBuild'),0,unsigned(7)], [name('oracleQuery'),0,unsigned(8)], [name('emitPatch'),0,unsigned(11)], [name('lineIndex'),0,unsigned(12)]])),
   ...section(10, vector(allBodies.map(code => [unsigned(code.length),code]))),
 ]);
 return moduleBytes;
@@ -387,32 +325,34 @@ function certifiedRuns(a, b, liveA, na, liveB, nb, prefixA, prefixB) {
 
 function asciiCase(a, b, escaped = false, nativeOutput = false) {
   const align = value => Math.ceil(value / 4) * 4;
-  const count = Math.min(65536, Math.max(a.length, b.length) + 1);
-  let buckets = 8;
-  while (buckets < count * 4) buckets *= 2;
-  const textA = 32;
+  // The index arrays have a hard boundary; a larger input uses the JS fallback.
+  const offsetCapacity=Math.min(65536,Math.max(a.length,b.length)+1);
+  const offsetsA=32,offsetsB=offsetsA+offsetCapacity*4;
+  const textA = offsetsB+offsetCapacity*4;
   const textB = textA + a.length;
-  const idsA = align(textB + b.length);
+  const memory = new WebAssembly.Memory({ initial: Math.ceil((textB+b.length+16) / 65536) });
+  const ensure = bytes => { if (bytes > memory.buffer.byteLength) memory.grow(Math.ceil((bytes - memory.buffer.byteLength) / 65536)); };
+  new Uint8Array(memory.buffer, textA, a.length).set(a);
+  new Uint8Array(memory.buffer, textB, b.length).set(b);
+  const instance = new WebAssembly.Instance(compiled, { env: { memory } });
+  const nAll=instance.exports.lineIndex(textA,a.length,offsetsA,Number(escaped),0,0);
+  if(nAll<0)return undefined;
+  const mAll=instance.exports.lineIndex(textB,b.length,offsetsB,Number(escaped),0,0);
+  if(mAll<0)return undefined;
+  const count=Math.max(nAll,mAll)+1;
+  let buckets=8;while(buckets<count*4)buckets*=2;
+  const idsA = align(textB + b.length+16);
   const idsB = idsA + count * 4;
-  const offsetsA = idsB + count * 4;
-  const offsetsB = offsetsA + count * 4;
-  const table = offsetsB + count * 4;
+  const table = idsB + count * 4;
   const marks = table + buckets * 8;
   const pa = align(marks + buckets + 1);
   const pb = pa + count * 4;
   const la = pb + count * 4;
   const lb = la + count * 4;
   const rp = lb + count * 4;
-  const memory = new WebAssembly.Memory({ initial: Math.ceil(rp / 65536) });
-  const ensure = bytes => { if (bytes > memory.buffer.byteLength) memory.grow(Math.ceil((bytes - memory.buffer.byteLength) / 65536)); };
-  new Uint8Array(memory.buffer, textA, a.length).set(a);
-  new Uint8Array(memory.buffer, textB, b.length).set(b);
-  const instance = new WebAssembly.Instance(compiled, { env: { memory } });
-  const mask=(buckets-1)|(escaped?0x80000000:0);
-  const nAll = instance.exports.tokenize(textA, a.length, idsA, offsetsA, table, mask);
-  if (nAll < 0) return undefined;
-  const mAll = instance.exports.tokenize(textB, b.length, idsB, offsetsB, table, mask);
-  if (mAll < 0) return undefined;
+  ensure(rp);
+  instance.exports.tokenize(textA, nAll, idsA, offsetsA, table, buckets-1);
+  instance.exports.tokenize(textB, mAll, idsB, offsetsB, table, buckets-1);
   const aa = new Uint32Array(memory.buffer, idsA, nAll);
   const bb = new Uint32Array(memory.buffer, idsB, mAll);
   let prefix = 0;
