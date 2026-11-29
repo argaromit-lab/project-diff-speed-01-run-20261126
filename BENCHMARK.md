@@ -3,7 +3,125 @@
 Measured on 29 November 2026 using the public practice instance. These are local
 development measurements, not server results or measurements on the final input.
 
-## Current U6 candidate
+## Current U7 candidate
+
+| Comparator, same fixed 29-round practice experiment | Candidate net CPU | Comparator net CPU | Result |
+| --- | ---: | ---: | --- |
+| Task-start U6, commit `fe45492` | 82,729 us | 97,393 us | 15.1% less CPU |
+| makefun-diff 1.0.0 house | 82,729 us | 1,892,771 us | 22.88x faster |
+
+These are local practice measurements. The **under-10,000-us target remains
+unmet**, and refreshed Top #1-#3 source remains private. Their coarse server
+`<10 ms` displays with `reproduced=false` are not comparable measurements.
+The independent-input checks below do not establish a uniform CPU gain.
+
+U7 retains one allocation change in `runtime.cjs`: output capacity is the sum
+of both encoded input lengths, six bytes per line, 28 bytes per possible hunk
+and 256 bytes of file-header/scratch space. The prior reservation added 64 bytes
+per line and 4096 bytes. Each source line appears at most once, its operation
+and terminal marker add at most six bytes, and a native hunk header has at most
+27 bytes. The hunk count cannot exceed the run/trace capacity. The full bound
+and its invariants are in ignored `.makefun-kit/u7-capacity-proof.md`.
+The formatter instructions and greedy search are unchanged, as is the driver.
+
+### U7 measurement and three passes
+
+One untimed warm-up preceded exactly 29 declared rounds, with all six programs
+in each round, rotating order and alternating reversal. Every execution used
+a fresh Node 22.23.4 Linux container, one CPU, 1024 MiB, no network, read-only
+native-volume source/input and tmpfs output. All output hashes matched. Every
+reading is retained before trimming the two fastest and two slowest per program.
+There was no optional extension or post-result change to the promotion rule.
+The control is the exact kit program documented in the historical U5 section.
+
+| Pass | Net CPU | One-sided 95% CPU-saved lower bound versus H0 | Decision |
+| --- | ---: | ---: | --- |
+| H0, task-start U6 | 97,393 us | 0 us | Correctness anchor |
+| H1, tighter output capacity | 82,729 us | 8,782 us | Retained |
+| H2, per-case vectored output | 97,514 us | -7,095 us | Correct; no supported CPU gain, discarded |
+| H3, combined changes | 91,676 us | -2,103 us | Correct; no supported CPU gain, discarded |
+
+H1's paired one-sided Student t lower bounds on saved CPU are **8,782 us**
+versus H0, **7,094 us** versus H2, **1,324 us** versus H3 and **1,762,977 us**
+versus the house, using 28 degrees of freedom. The median control is
+**122,178 us** and H1's gross trimmed CPU **204,907 us**. H1 was the only
+candidate meeting the declared promotion gate. These are exploratory local
+comparisons among variants, not an official final heat.
+
+The four practice output reservations total **10,225,664 bytes** versus H0's
+**22,100,892 bytes**, a 53.7% reduction. Final virtual Wasm capacity totals
+**459 pages** versus **639 pages**. Peak physical RSS is **95,736 KiB** versus
+H0 **95,648 KiB**, so this is not evidence of lower physical RSS. The native
+relative wall/CPU diagnostic is **1.0075**, below 1.15 locally. No U7 Windows
+timing experiment was run and no server timing-gate result is claimed.
+
+The rejected streaming trial eliminated a 1,983,945-byte Buffer.concat copy
+and lowered measured RSS, but those properties did not deliver a supported
+CPU improvement. Its stress tests passed 23,968 injected vectored calls with
+3,426 interruptions, late fallback, short writes, zero progress and I/O errors.
+Those tests concern the discarded variants; no streaming code is shipped.
+
+### U7 independent-input checks
+
+Three new seeds each generated four full-size cases. Expected hashes were
+computed by the independent kit reference, outside the entry. Every measured
+execution matched those hashes, including repeated fresh processes.
+
+An initial three-round diagnostic measured candidate/H0 at 151,515/129,772 us,
+80,562/80,858 us and 92,351/117,395 us. Its first batch overlapped host stress,
+so it does not isolate a code regression. All initial readings remain saved.
+Before any further measurement, one clean repeat was declared: nine rounds
+plus a warm-up per batch, H0/H1/control, rotated order, no concurrent local
+tests. No readings were pooled with the initial screen or the 29-round practice
+comparison, and no further extension was run.
+
+| Independent batch | H0 net CPU | Candidate net CPU | Candidate saved-CPU lower 95% bound | H0 saved-CPU lower 95% bound |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 119,985 us | 106,339 us | -6,271 us | -23,835 us |
+| 1 | 101,993 us | 114,551 us | -22,743 us | -4,035 us |
+| 2 | 88,176 us | 92,757 us | -7,896 us | -6,755 us |
+
+The mean of the three trimmed means is **104,549 us** candidate versus
+**103,385 us** H0, about **1.1% more CPU**. Neither an improvement nor a
+regression is established at 95% for any batch; intervals are exploratory and
+not corrected for multiple comparisons. The practice improvement therefore
+does not establish a uniform advantage on new inputs. H1 remains the selected
+practice winner and reduces reserved capacity; final unseen-input speed is
+unknown. The mixed generalization evidence is a material limitation.
+
+### U7 correctness and artifacts
+
+- H1 passed **26,145** independent extended comparisons, including four practice
+  inputs and twelve full-size generated cases from the existing reference suite.
+- The focused harness checks **2,244** API cases, **1,499** native outputs and
+  ten repeated driver processes. It covers independently constructed disjoint
+  patches, empty/many cases, Unicode, malformed fields and 65,536-line fallback.
+- Five additional independently constructed patches reach **4,096 hunks** and
+  **8,192 native edits**. They pass on H0 and retained source without overflow.
+  The twelve new full-size cases above are additional inputs. Counts overlap.
+- The retained focused, driver and multi-hunk checks also pass in a fresh
+  one-CPU Linux Node 22.23.4 container. The official U7 local Docker grade
+  finished with 4/4 cases correct after two executions and L1 reproduced byte
+  for byte. It omitted transcripts and does not assess authorship. The host
+  harness is Node 24.15.0 versus server metadata Node 26.13.1; these are local
+  correctness results, not a server score or timing result.
+- Shipped Wasm reproduces and all **fifteen root runtime files** match the timed
+  H1 snapshot byte for byte. No reference, saved answer or case-data cache ships.
+- Practice output remains **1,983,945 bytes**, SHA-256
+  `2009ac33d9bac5da22f5d97d0e39318ccd8efba1b2f37b4b6c18fa73f8120bb6`.
+
+Evidence remains under ignored `.makefun-kit/`: `u7-plan.md`, `u7-results.md`,
+`u7-capacity-proof.md`, `u7-bench-final.json`, `u7-result.json`,
+`u7-source-audit.json`, `u7-generalization.json`,
+`u7-generalization-confirmation.json`, `u7-linux-retained.log`, `u7-grade.log`
+and the source harnesses and logs.
+H0 is preserved outside the entry under
+`G:/kits/diff-speed-01-run-20261126-samples/u7-h0-fe45492`; native source
+snapshots remain in the `diff-u4-cpu` development volume. Official requirements
+and Top #1-#3 were refreshed before writes; no strict recording was required.
+This upgrade is local only; no push or submission was performed.
+
+## Historical U6 candidate
 
 | Comparator, same fixed 29-round experiment | Candidate net CPU | Comparator net CPU | Result |
 | --- | ---: | ---: | --- |

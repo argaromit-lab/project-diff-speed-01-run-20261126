@@ -32,7 +32,10 @@ function prepareOutput(memory,instance,info) {
   const changes=runPointer+(cap*2+2)*8;
   const groups=changes+cap*16;
   const output=groups+cap*8;
-  const capacity=aLength+bLength+(nAll+mAll)*64+4096;
+  // A source line appears at most once. Its operation and terminal marker use
+  // at most six extra bytes; each possible hunk needs at most 27 header bytes.
+  // The remaining space covers the file header and decimal-formatting scratch.
+  const capacity=aLength+bLength+(nAll+mAll)*6+cap*28+256;
   memory.grow(Math.ceil((output+capacity-memory.buffer.byteLength)/65536));
   new Uint32Array(memory.buffer,config,18).set([nAll,mAll,prefix,n,m,depth,traceMeta,textA,textB,offsetsA,offsetsB,runPointer,changes,groups,output,capacity,0,depth>=0?0:runs.length]);
   if(depth<0){const data=new Uint32Array(memory.buffer,runPointer,runs.length*2);for(let i=0;i<runs.length;i++)data.set(runs[runs.length-i-1],i*2);}
