@@ -3,7 +3,113 @@
 Measured on 29 November 2026 using the public practice instance. These are local
 development measurements, not server results or measurements on the final input.
 
-## Current U7 candidate
+## Current U8 checkpoint: unchanged U7 solver retained
+
+U8 tested two native indexing/equality alternatives and **retains U7 unchanged**.
+Neither candidate met the promotion rule written before source changes. All
+fifteen root runtime files match the task-start U7 commit `c8b82cb` and the
+measured U8 H0 snapshot byte for byte. This cycle supplies new correctness and
+performance evidence; it introduces no solver speedup.
+
+| Variant, same mixed-dataset 29-round experiment | Net CPU | Saved-CPU lower 95% bound versus H0 | Decision |
+| --- | ---: | ---: | --- |
+| H0, unchanged U7 | 89,267 us | 0 us | Retained |
+| H1, masked/end-aligned SIMD equality | 92,590 us | -7,847 us | Correct, no supported gain |
+| H2, block-event line indexing | 93,721 us | -10,148 us | Correct, supported practice regression |
+| makefun-diff house | 1,691,092 us | -1,693,856 us | Baseline comparator |
+
+The retained solver is **18.94x** faster than the house on this local workload;
+its paired one-sided 95% saved-CPU lower bound is **1,516,139 us**, using 28
+degrees of freedom. H0 is also supported faster than H2 overall, with a
+**220-us** saved-CPU lower bound. H1's difference from H0 is inconclusive.
+No claim of a new improvement over U7 follows from any of these numbers.
+
+### U8 method and promotion gate
+
+Before candidate changes, three new seeds each generated four full-size cases,
+and the kit's independent reference supplied their expected hashes. Practice
+is the fourth dataset. One untimed practice warmup preceded exactly 29 timed
+rounds. Datasets cycle in fixed order; every program gets the same dataset
+within a round. Program order rotates and alternates reversal. Every execution
+uses a fresh Node 22.23.4 Linux container, one CPU, 1024 MiB, no network,
+read-only native-volume source/input and tmpfs output. All hashes matched.
+
+The exact official null control has median CPU **117,681 us**. H0 gross trimmed
+CPU is **206,948 us**, net **89,267 us**. Every reading is retained before the
+two fastest and two slowest are trimmed per program. Per-dataset figures below
+are arithmetic means of their seven or eight runs, with the same control
+subtracted; they are not the aggregate trimmed mean. Paired comparisons always
+use the same dataset and round. These mixed-input exploratory intervals are
+not corrected for multiple comparisons and are not an official final heat.
+
+Promotion required positive primary saved-CPU lower bounds versus H0 and house,
+relative wall/CPU <=1.15, and no supported per-dataset regression versus H0.
+H1 failed the primary gain requirement. H2 failed both that requirement and the
+practice regression gate. The rule was not changed, no extra timing extension
+was run, and no fourth mutation was attempted.
+
+| Dataset | Runs | Retained H0 net mean | H1 net mean | H2 net mean | House net mean |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Practice | 8 | 76,837 us | 77,550 us | 87,025 us | 1,893,016 us |
+| Generated 0 | 7 | 96,015 us | 91,639 us | 92,219 us | 1,758,510 us |
+| Generated 1 | 7 | 89,501 us | 100,067 us | 98,551 us | 1,432,563 us |
+| Generated 2 | 7 | 95,374 us | 101,541 us | 99,955 us | 1,663,459 us |
+
+On practice, H0's saved-CPU lower bound versus H2 is **1,069 us**; no other
+per-dataset regression is established. Every candidate is exact on all sixteen
+inputs, but exactness alone does not justify keeping a slower implementation.
+The **under-10,000-us target remains unmet**. Top #1-#3 were refreshed before
+writes; their source is private and coarse server `<10 ms` displays remain
+non-comparable. The historical U7 practice-only timings are a different series.
+
+### U8 pass outcomes and correctness
+
+H1 uses a masked end-aligned vector for short lines and overlapping vector
+tails for longer ones. It preserves full-byte equality and reduces the module
+from 9221 to 9218 bytes, but its first four-dataset screen is slower on all
+inputs. The later screen changes some orderings, illustrating the noise of
+single readings per set. The fixed final result supplies no supported benefit.
+The original equality implementation is restored.
+
+H2 represents a block's boundaries as bitmasks. An escaped-backslash carry
+joins blocks, follower masks validate only canonical n/r escapes, and all line
+ends are emitted in increasing order. It passes exactness and initially looks
+faster in aggregate, but the repeated comparison rejects it. H3 hardens H2
+with H0's equality; it does not introduce a hybrid containing rejected H1 or
+a duplicate timed binary. The original index and cached encoding are restored.
+
+- H0, H1 and H2 pass **29,800** scalar-oracle line-index queries and **14,198**
+  independent token-identity checks. Cases cover every byte value across SIMD
+  positions, raw controls, canonical/rejected escapes, terminal backslashes,
+  neighboring short lines, collisions and the native line cap through fallback.
+- H0 and H2 also pass **349,520** exhaustive short escape/alignment cases, with
+  input ending exactly at the Wasm memory limit. The focused and exhaustive
+  suites pass on the host and in fresh one-CPU Linux Node 22.23.4 containers.
+- H1 and H2 each pass **26,145** extended independent reference comparisons,
+  including four practice and twelve generated cases from that existing suite.
+  U8's three new input sets add twelve further full-size cases; every timed
+  process for every implementation matches their independent hashes.
+- H2 hardening passes **2,244** API checks, **1,499** native outputs, ten repeated
+  driver processes and five independent patches through **4,096 hunks** and
+  **8,192 edits**. It is nevertheless discarded. Suite counts overlap.
+- The retained Wasm reproduces, and all **fifteen root runtime files** match U7
+  and measured H0 byte for byte. U7's prior official Docker 4/4 and L1 evidence
+  therefore concerns the same retained solver. No new U8 authorship assessment
+  or official server score is claimed.
+
+The retained solver peaks at **98,232 KiB** RSS, with local relative wall/CPU
+**1.0008**, below 1.15. Neither certifies a server timing gate, and no U8 Windows
+timing experiment was run. Practice output remains 1,983,945 bytes, SHA-256
+`2009ac33d9bac5da22f5d97d0e39318ccd8efba1b2f37b4b6c18fa73f8120bb6`.
+
+Artifacts remain under ignored `.makefun-kit/`: `u8-plan.md`, `u8-results.md`,
+`u8-index-proof.md`, `u8-bench-final.json`, `u8-result.json`,
+`u8-source-audit.json`, `u8-stress-*.json`, `u8-boundaries-*.json` and logs.
+H0 is preserved outside the entry under
+`G:/kits/diff-speed-01-run-20261126-samples/u8-h0-c8b82cb`; rejected source
+snapshots stay in the `diff-u4-cpu` development volume. No push or submission.
+
+## Historical U7 candidate
 
 | Comparator, same fixed 29-round practice experiment | Candidate net CPU | Comparator net CPU | Result |
 | --- | ---: | ---: | --- |
